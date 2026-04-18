@@ -111,13 +111,22 @@ class CodebuddyAdapter(BaseProviderAdapter):
                 status=COMPLETION_STATUS_FAILED,
             )
 
-        # CodeBuddy uses pane-log based communication (no JSONL session logs)
+        # CodeBuddy uses pane-log based communication (no JSONL session logs).
+        # Prefer the live path from the backend (reflects actual CCB_RUN_DIR),
+        # falling back to what the session file recorded, then runtime_dir/pane.log.
         pane_log_path: Optional[Path] = None
-        raw_log = session.data.get("pane_log_path")
-        if raw_log:
-            pane_log_path = Path(str(raw_log)).expanduser()
-        elif session.runtime_dir:
-            pane_log_path = session.runtime_dir / "pane.log"
+        live_log = getattr(backend, "pane_log_path", None)
+        if callable(live_log):
+            try:
+                pane_log_path = live_log(pane_id)
+            except Exception:
+                pass
+        if not pane_log_path:
+            raw_log = session.data.get("pane_log_path")
+            if raw_log:
+                pane_log_path = Path(str(raw_log)).expanduser()
+            elif session.runtime_dir:
+                pane_log_path = session.runtime_dir / "pane.log"
 
         log_reader = CodebuddyLogReader(work_dir=Path(session.work_dir), pane_log_path=pane_log_path)
         state = log_reader.capture_state()

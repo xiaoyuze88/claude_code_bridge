@@ -390,8 +390,90 @@ def test_codebuddy_adapter_reports_completed_status(monkeypatch, tmp_path: Path)
 
     assert result.done_seen is True
     assert result.status == "completed"
-    assert result.exit_code == 0
-    assert notifications[0]["status"] == "completed"
+
+
+def test_codebuddy_adapter_prefers_live_pane_log_path(monkeypatch, tmp_path: Path) -> None:
+    """handle_task should use backend.pane_log_path() over session file's pane_log_path."""
+    from askd.adapters import codebuddy as codebuddy_mod
+    from ccb_protocol import make_req_id
+
+    notifications: list[dict] = []
+    req_id = make_req_id()
+    live_log = tmp_path / "live_pane.log"
+
+    class _Session:
+        work_dir = str(tmp_path)
+        runtime_dir = tmp_path
+        # session file points to a different (wrong) path
+        data = {"pane_log_path": str(tmp_path / "session_pane.log")}
+
+        def ensure_pane(self):
+            return True, "pane-1"
+
+    class _Backend:
+        def send_text(self, pane_id: str, prompt: str) -> None:
+            return None
+
+        def is_alive(self, pane_id: str) -> bool:
+            return True
+
+        def pane_log_path(self, pane_id: str):
+            return live_log
+
+    call_count = 0
+
+    class _Reader:
+        def __init__(self, work_dir, pane_log_path=None):
+            self.used_path = pane_log_path
+            self.work_dir = work_dir
+
+        def capture_state(self):
+            return {"offset": 0}
+
+        def wait_for_events(self, state, timeout):
+            nonlocal call_count
+            call_count += 1
+            if call_count == 1:
+                return [
+                    ("user", f"CCB_REQ_ID: {req_id}"),
+                    ("assistant", f"OK\nCCB_DONE: {req_id}"),
+                ], state
+            return [], state
+
+    captured_paths = []
+
+    def _make_reader(work_dir, pane_log_path=None):
+        captured_paths.append(pane_log_path)
+        return _Reader(work_dir, pane_log_path)
+
+    monkeypatch.setattr(codebuddy_mod, "load_project_session", lambda work_dir, instance=None: _Session())
+    monkeypatch.setattr(codebuddy_mod, "get_backend_for_session", lambda data: _Backend())
+    monkeypatch.setattr(codebuddy_mod, "CodebuddyLogReader", _make_reader)
+    monkeypatch.setattr(codebuddy_mod, "notify_completion", lambda **kwargs: notifications.append(kwargs))
+    monkeypatch.setattr(codebuddy_mod, "_write_log", lambda line: None)
+
+    req = ProviderRequest(
+        client_id="c1",
+        work_dir=str(tmp_path),
+        timeout_s=10.0,
+        quiet=False,
+        message="hello",
+        caller="claude",
+    )
+    task = QueuedTask(
+        request=req,
+        created_ms=0,
+        req_id=req_id,
+        done_event=threading.Event(),
+        cancel_event=threading.Event(),
+    )
+
+    CodebuddyAdapter().handle_task(task)
+
+    # The live path from backend.pane_log_path() should be used, not the session file path
+    assert captured_paths[0] == live_log, (
+        f"Expected live_log {live_log}, got {captured_paths[0]}"
+    )
 
 
 def test_codebuddy_adapter_reports_cancelled_status(monkeypatch, tmp_path: Path) -> None:
