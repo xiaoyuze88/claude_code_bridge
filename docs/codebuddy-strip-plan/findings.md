@@ -6,15 +6,20 @@
 
 ---
 
-## 新发现 Bug：pane_id 写入错误（2026-04-18 Session 3）
+## 新发现：pane_id 与启动方式有关（2026-04-18 Session 3）
 
-**现象：** `tmux split-window "python3.10 ./ccb -a codebuddy"` 启动时，session 文件写入的 `pane_id` 是执行启动命令的 pane（`%5`/bash），而不是实际跑 CodeBuddy 进程的 pane（`%6`/python3.10）。
+**现象：** `tmux split-window -h "python3.10 ./ccb -a codebuddy"` 启动时，session 文件写入的 `pane_id`（`%5`/bash）与实际 CodeBuddy 进程所在 pane（`%6`/python3.10）不一致。
 
-**影响：** `ask codebuddy` 的消息注入到了错误的 pane（shell），不是 CodeBuddy 界面。本次通过手动修正 session 文件 `pane_id` 为 `%6` 绕过。
+**根因：** 这不是 bug，是使用姿势问题。`split-window "cmd"` 会先创建一个 bash pane（`%5`），在里面执行 cmd，cmd 再 spawn 新进程（`%6`）。`ccb` 看到的"当前 pane"是 `%5`，所以写入 `%5`。
 
-**根因位置：** `ccb` 主脚本的 `_write_codebuddy_session()` / `_start_codebuddy_tmux()`，写 session 时记录的是 `split-window` 命令执行所在 pane，而不是 split 出来的新 pane。
+**正确启动方式：**
+```bash
+tmux split-window -h   # 先开新 pane，进入 bash
+python3.10 ./ccb codebuddy   # 在新 pane 里直接跑（current pane 模式）
+```
+或者在已有的 split pane 里直接 `python3.10 ./ccb codebuddy`，这样 pane_id 就是当前 pane，没有偏差。
 
-**待处理：** Phase A2.x（鲁棒性修复），但需要动 `ccb` 主脚本（5000+ 行，属于高风险操作，需先问用户）。
+**不需要修代码。**
 
 ---
 

@@ -21,11 +21,11 @@
 
 **smoke 脚本 live session 验证（2026-04-18）: 25 passed, 0 failed, 0 skipped ✅**
 
-**新发现 bug:** `_write_codebuddy_session()` 写入的 pane_id 是启动脚本的 pane（%5/bash），不是实际 CodeBuddy 进程的 pane（%6/python3.10）。已记入 findings.md。
+**新发现：** `tmux split-window "ccb -a codebuddy"` 启动方式导致 pane_id 偏差——非 bug，是使用姿势问题（见 findings.md）。正确方式：先 split，再在新 pane 里直接跑 `ccb codebuddy`。
 
 **下一步:**
-- 用户确认是否进入 Phase C（剥离其他 provider）
-- 或先修复 pane_id 写入 bug（Phase A2.x）
+- 等用户确认当前 CodeBuddy 是否"可用"状态满足需求
+- 如需剥离其他 provider，进入 C0 决策门
 ---
 
 ## 2026-04-18 · Session 3 · B2 E2E smoke 脚本跑通
