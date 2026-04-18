@@ -41,14 +41,16 @@
 
 ## 🎯 当前起点(2026-04-18 会话 2 结束时)
 
-**下一步:Phase A1.1（定性实验）**
+**下一步: Phase B2（E2E 冒烟脚本）或 B3（补回归测试）**
 
-具体做什么:在真实 tmux + codebuddy 环境里，用 `xxd | less` 查看 pipe-pane log 里 CCB marker 的实际字节形态。见 `task_plan.md` A1.1 的详细步骤。
+已完成 commit:
+- b08c84e: fix bullet prefix on CCB markers
+- fb8a979: fix live pane_log_path in handle_task
+- 23b7470: docs strip-plan files
+- 8f48aef: B1 acceptance checklist
 
-**关键前置事实（已确认）:**
-- 简单 ANSI color 包裹不是 bug 根因（测试验证通过）
-- bug 更可能是 TUI cursor-movement 序列导致 marker 行拆散
-- 55 个 codebuddy 相关测试全绿
+`test/e2e/codebuddy_smoke.sh` 已建好框架，可直接继续 B2.2 跑完并记录结果，
+或跳过 B2 做 B3（pane died 路径 mock 测试）。
 
 ---
 

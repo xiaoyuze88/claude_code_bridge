@@ -6,19 +6,19 @@
 
 ## 🎯 下次会话从这里开始
 
-**当前位置:** Phase B1，**Step B1.1（写验收清单）**
+**当前位置:** Phase B2，**Step B2.1（E2E 冒烟脚本）**
 
-**Phase A 已全部完成:**
+**已完成:**
 - commit b08c84e: 修复 bullet 前缀导致 CCB_DONE marker 不被识别
 - commit fb8a979: 修复 handle_task 使用 live pane_log_path
+- commit 23b7470: 规划文件提交
+- commit 8f48aef: B1 验收清单 docs/codebuddy_acceptance.md
 - 测试：287 passed ✅
 
-**下一步：**
-```bash
-cd /Users/xyz/Sites/private/claude_code_bridge
-# B1: 新建 docs/codebuddy_acceptance.md
-```
-
+**下一步:**
+- B2.1: 完成 `test/e2e/codebuddy_smoke.sh`（已建好了一半，不延续的话直接跳到 B3）
+- B3: 补回归测试（pane died 路径等）
+- C0: 决策门（需用户确认是否删除其他 provider）
 ---
 
 ## 2026-04-18 · Session 2 · A0 基线摸底 + A1.5-pre 测试补全
