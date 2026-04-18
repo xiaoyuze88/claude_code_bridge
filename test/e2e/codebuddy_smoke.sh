@@ -13,7 +13,7 @@
 #
 # Exit codes: 0 = all passed, 1 = one or more failed
 
-set -euo pipefail
+set -uo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 PYTHON="${PYTHON:-python3.10}"
@@ -27,9 +27,9 @@ green()  { printf '\033[32m%s\033[0m\n' "$*"; }
 red()    { printf '\033[31m%s\033[0m\n' "$*"; }
 yellow() { printf '\033[33m%s\033[0m\n' "$*"; }
 
-ok()   { green  "  ✅ PASS  $1"; ((PASS++)); }
-fail() { red    "  ❌ FAIL  $1: $2"; ((FAIL++)); }
-skip() { yellow "  ⏭  SKIP  $1: $2"; ((SKIP++)); }
+ok()   { green  "  ✅ PASS  $1"; PASS=$((PASS + 1)); }
+fail() { red    "  ❌ FAIL  $1: $2"; FAIL=$((FAIL + 1)); }
+skip() { yellow "  ⏭  SKIP  $1: $2"; SKIP=$((SKIP + 1)); }
 
 run_test() {
     local name="$1"; shift

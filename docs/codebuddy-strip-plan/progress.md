@@ -6,19 +6,80 @@
 
 ## 🎯 下次会话从这里开始
 
-**当前位置:** Phase B2，**Step B2.1（E2E 冒烟脚本）**
+**当前位置:** Phase B3，**Step B3.1（回归测试）**
 
 **已完成:**
 - commit b08c84e: 修复 bullet 前缀导致 CCB_DONE marker 不被识别
 - commit fb8a979: 修复 handle_task 使用 live pane_log_path
 - commit 23b7470: 规划文件提交
 - commit 8f48aef: B1 验收清单 docs/codebuddy_acceptance.md
-- 测试：287 passed ✅
+- commit 42a49d1: smoke 脚本框架
+- commit (B2): smoke 脚本修复（set -e → set -uo, ((VAR++)) → VAR=$((VAR+1))）、首次跑 23 passed / 2 skipped ✅
 
 **下一步:**
-- B2.1: 完成 `test/e2e/codebuddy_smoke.sh`（已建好了一半，不延续的话直接跳到 B3）
-- B3: 补回归测试（pane died 路径等）
+- B3.2: 补 `CodebuddyLogReader` 边界情况测试（大 log、断流、非 UTF-8 输入）
+- B3.3: commit
 - C0: 决策门（需用户确认是否删除其他 provider）
+---
+
+## 2026-04-18 · Session 3 · B2 E2E smoke 脚本跑通
+
+### 做了什么
+
+- ✅ B2.1/B2.2: 修复 smoke 脚本（`set -euo pipefail` → `set -uo pipefail`；`((PASS++))` → `PASS=$((PASS+1))` 避免 set -e + 算术 0 误退出）
+- ✅ B2.2: 首次跑结果：**23 passed, 0 failed, 2 skipped**（live session 部分正确 skip）
+
+### smoke 脚本首次运行输出（2026-04-18）
+
+```
+═══════════════════════════════════════════════════════════
+  CodeBuddy E2E Smoke Test
+  Python: Python 3.10.20
+═══════════════════════════════════════════════════════════
+── 1. Unit Tests ─────────────────────────────────────────
+  ✅ PASS  1.1 providers spec
+  ✅ PASS  1.2 adapter registered
+  ✅ PASS  1.3 session load active
+  ✅ PASS  1.4 session load inactive
+  ✅ PASS  1.5 ensure_pane alive
+  ✅ PASS  1.6 ensure_pane respawn
+  ✅ PASS  1.7 ensure_pane marker
+── 2. Protocol Tests ────────────────────────────────────
+  ✅ PASS  2.1 wrap prompt structure
+  ✅ PASS  2.2 extract reply basic
+  ✅ PASS  2.3 extract multi-done
+  ✅ PASS  2.4 bullet prefix marker
+  ✅ PASS  2.5 bullet on both markers
+  ✅ PASS  2.6 ansi wrapped marker
+  ✅ PASS  2.7 log truncation reset
+── 3. Adapter Tests ─────────────────────────────────────
+  ✅ PASS  3.1 handle_task completed
+  ✅ PASS  3.2 handle_task cancelled
+  ✅ PASS  3.3 live pane_log_path
+── 4. CLI Tests ──────────────────────────────────────────
+  ✅ PASS  4.1 bask recognizes codebuddy
+  ✅ PASS  4.2 bask rejects unknown
+  ✅ PASS  4.3 ask codebuddy daemon miss
+  ✅ PASS  4.4 bask daemon disabled
+  ✅ PASS  4.5 autostart ping codebuddy
+  ✅ PASS  4.6 session file override
+── 5. Live Session Tests (require active CodeBuddy) ─────
+  ⏭  SKIP  5.1 ccb-ping codebuddy: no active .codebuddy-session
+  ⏭  SKIP  5.2 ask+pend round-trip: no active .codebuddy-session
+═══════════════════════════════════════════════════════════
+  Results: 23 passed, 0 failed, 2 skipped / 25 total
+═══════════════════════════════════════════════════════════
+```
+
+### 修改的文件
+
+- `test/e2e/codebuddy_smoke.sh` — 修复 bash set -e + arithmetic 0 bug
+- `docs/codebuddy-strip-plan/progress.md` — 本日志
+
+### 错误记录
+
+- **B2 第 1 次运行失败**：`set -euo pipefail` + `((PASS++))` 组合：bash `((expr))` 在结果为 0 时返回 1，触发 set -e 退出。修复：去掉 `-e`，改用 `VAR=$((VAR+1))`。
+
 ---
 
 ## 2026-04-18 · Session 2 · A0 基线摸底 + A1.5-pre 测试补全

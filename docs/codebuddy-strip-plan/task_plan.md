@@ -131,25 +131,25 @@
 
 ### B1 · 写验收清单
 
-**Status:** ⏳ pending
-**Files:** 新建 `docs/codebuddy_acceptance.md`
+**Status:** ✅ done (2026-04-18 Session 2, commit 8f48aef)
+**Files:** `docs/codebuddy_acceptance.md`
 
-- [ ] Step B1.1:基于前面讨论的矩阵,写一份正式的验收清单
+- [x] Step B1.1:基于前面讨论的矩阵,写一份正式的验收清单
   - 维度:启动 / 通信 / Daemon / 长会话 / 异常恢复 / 跨平台
   - 每项标注:验收标准 + 当前状态(✅/⚠️/❌) + 负责人 + 验收日期
-- [ ] Step B1.2:每一项指向一个具体的复现命令或测试用例
-- [ ] Step B1.3:Commit:`docs: add codebuddy acceptance checklist`
+- [x] Step B1.2:每一项指向一个具体的复现命令或测试用例
+- [x] Step B1.3:Commit:`docs: add codebuddy acceptance checklist`
 
 ### B2 · 端到端冒烟测试
 
-**Status:** ⏳ pending
-**Files:** 新建 `test/e2e/codebuddy_smoke.sh` 或 `test/test_codebuddy_e2e.py`
+**Status:** ✅ done (2026-04-18 Session 3)
+**Files:** `test/e2e/codebuddy_smoke.sh`
 
-- [ ] Step B2.1:写一个可重复执行的脚本,自动跑 A0.2 清单里的所有命令
+- [x] Step B2.1:写一个可重复执行的脚本,自动跑 A0.2 清单里的所有命令
   - 不需要 CI 集成,先能在本地一键跑
   - 用文本匹配判断成功(例如 `ccb-ping` 输出包含 "OK")
-- [ ] Step B2.2:记录第一次跑的输出到 `progress.md`
-- [ ] Step B2.3:Commit
+- [x] Step B2.2:记录第一次跑的输出到 `progress.md` — 23 passed, 0 failed, 2 skipped ✅
+- [x] Step B2.3:Commit
 
 ### B3 · 增加针对性回归测试
 
