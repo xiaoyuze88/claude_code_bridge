@@ -198,3 +198,86 @@ def test_session_file_override_ignores_wrong_filename(tmp_path: Path, monkeypatc
 
     comm = object.__new__(CodebuddyCommunicator)
     assert comm._find_session_file() is None
+
+
+# ---------------------------------------------------------------------------
+# A1 bug: CodeBuddy TUI bullet prefix + ANSI wrapping
+# ---------------------------------------------------------------------------
+
+
+def test_extract_marker_with_ansi_wrapped_marker(tmp_path: Path) -> None:
+    """ANSI color wrapping on CCB_DONE is handled cleanly by _strip_ansi."""
+    req_id = make_req_id()
+    log_path = tmp_path / "pane.log"
+    ansi_wrapped_done = f"\x1b[1m\x1b[32mCCB_DONE: {req_id}\x1b[0m"
+    content = (
+        f"CCB_REQ_ID: {req_id}\n"
+        f"Here is my answer.\n"
+        f"{ansi_wrapped_done}\n"
+    )
+    _write_pane_log(log_path, content)
+
+    reader = CodebuddyLogReader(work_dir=tmp_path, pane_log_path=log_path)
+    message = reader.latest_message()
+
+    assert message is not None
+    assert "Here is my answer." in message
+
+
+def test_extract_marker_with_ansi_wrapped_req_id(tmp_path: Path) -> None:
+    """Both REQ_ID and DONE wrapped in ANSI color — still works after _strip_ansi."""
+    req_id = make_req_id()
+    log_path = tmp_path / "pane.log"
+    ansi_req = f"\x1b[33mCCB_REQ_ID: {req_id}\x1b[0m"
+    ansi_done = f"\x1b[32mCCB_DONE: {req_id}\x1b[0m"
+    content = (
+        f"{ansi_req}\n"
+        f"Here is my answer.\n"
+        f"{ansi_done}\n"
+    )
+    _write_pane_log(log_path, content)
+
+    reader = CodebuddyLogReader(work_dir=tmp_path, pane_log_path=log_path)
+    message = reader.latest_message()
+
+    assert message is not None
+    assert "Here is my answer." in message
+
+
+def test_extract_marker_with_bullet_prefix(tmp_path: Path) -> None:
+    """
+    A1 bug fix: CodeBuddy TUI renders CCB_DONE as a Markdown list item,
+    prepending a bullet (\u25cf U+25CF). The regex must accept this prefix.
+    """
+    req_id = make_req_id()
+    log_path = tmp_path / "pane.log"
+    content = (
+        f"CCB_REQ_ID: {req_id}\n"
+        f"Here is my answer.\n"
+        f"\u25cf CCB_DONE: {req_id}\n"
+    )
+    _write_pane_log(log_path, content)
+
+    reader = CodebuddyLogReader(work_dir=tmp_path, pane_log_path=log_path)
+    message = reader.latest_message()
+
+    assert message is not None, "reply must be extracted even with bullet-prefixed CCB_DONE"
+    assert "Here is my answer." in message
+
+
+def test_extract_marker_with_bullet_on_both(tmp_path: Path) -> None:
+    """Both REQ_ID and DONE have bullet prefix."""
+    req_id = make_req_id()
+    log_path = tmp_path / "pane.log"
+    content = (
+        f"\u25cf CCB_REQ_ID: {req_id}\n"
+        f"Here is my answer.\n"
+        f"\u25cf CCB_DONE: {req_id}\n"
+    )
+    _write_pane_log(log_path, content)
+
+    reader = CodebuddyLogReader(work_dir=tmp_path, pane_log_path=log_path)
+    message = reader.latest_message()
+
+    assert message is not None
+    assert "Here is my answer." in message

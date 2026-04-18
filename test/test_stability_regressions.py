@@ -12,6 +12,7 @@ import askd_runtime
 from askd.adapters.base import ProviderRequest, QueuedTask
 from askd.adapters.claude import ClaudeAdapter
 from askd.adapters.gemini import GeminiAdapter
+from askd.adapters.codebuddy import CodebuddyAdapter
 from codex_comm import CodexLogReader
 from completion_hook import completion_status_marker
 
@@ -213,8 +214,9 @@ def test_gemini_adapter_reports_cancelled_status(monkeypatch, tmp_path: Path) ->
             return True
 
     class _Reader:
-        def __init__(self, work_dir: Path):
+        def __init__(self, work_dir: Path, pane_log_path: Path | None = None):
             self.session_path = tmp_path / "session.json"
+            self.work_dir = work_dir
 
         def set_preferred_session(self, path: Path) -> None:
             return None
@@ -313,6 +315,150 @@ def test_claude_adapter_honors_cancel_event(monkeypatch, tmp_path: Path) -> None
     )
 
     result = ClaudeAdapter().handle_task(task)
+
+    assert result.status == "cancelled"
+    assert notifications[0]["status"] == "cancelled"
+
+
+def test_codebuddy_adapter_reports_completed_status(monkeypatch, tmp_path: Path) -> None:
+    """CodebuddyAdapter.handle_task should report completed when CCB_DONE marker is seen."""
+    from askd.adapters import codebuddy as codebuddy_mod
+    from ccb_protocol import REQ_ID_PREFIX, make_req_id
+
+    notifications: list[dict] = []
+    req_id = make_req_id()
+
+    class _Session:
+        work_dir = str(tmp_path)
+        runtime_dir = tmp_path
+        data = {}
+
+        def ensure_pane(self):
+            return True, "pane-1"
+
+    class _Backend:
+        def send_text(self, pane_id: str, prompt: str) -> None:
+            return None
+
+        def is_alive(self, pane_id: str) -> bool:
+            return True
+
+    call_count = 0
+
+    class _Reader:
+        def __init__(self, work_dir: Path, pane_log_path: Path | None = None):
+            self.work_dir = work_dir
+
+        def capture_state(self) -> dict:
+            return {"offset": 0}
+
+        def wait_for_events(self, state: dict, timeout: float):
+            nonlocal call_count
+            call_count += 1
+            if call_count == 1:
+                # First call: return anchor (user) + reply (assistant) together
+                # so anchor_seen=True before assistant text is evaluated
+                return [
+                    ("user", f"{REQ_ID_PREFIX} {req_id}"),
+                    ("assistant", f"Here is my answer.\nCCB_DONE: {req_id}"),
+                ], state
+            return [], state
+
+    monkeypatch.setattr(codebuddy_mod, "load_project_session", lambda work_dir, instance=None: _Session())
+    monkeypatch.setattr(codebuddy_mod, "get_backend_for_session", lambda data: _Backend())
+    monkeypatch.setattr(codebuddy_mod, "CodebuddyLogReader", _Reader)
+    monkeypatch.setattr(codebuddy_mod, "notify_completion", lambda **kwargs: notifications.append(kwargs))
+    monkeypatch.setattr(codebuddy_mod, "_write_log", lambda line: None)
+
+    req = ProviderRequest(
+        client_id="c1",
+        work_dir=str(tmp_path),
+        timeout_s=10.0,
+        quiet=False,
+        message="hello",
+        caller="claude",
+    )
+    task = QueuedTask(
+        request=req,
+        created_ms=0,
+        req_id=req_id,
+        done_event=threading.Event(),
+        cancel_event=threading.Event(),
+    )
+
+    result = CodebuddyAdapter().handle_task(task)
+
+    assert result.done_seen is True
+    assert result.status == "completed"
+    assert result.exit_code == 0
+    assert notifications[0]["status"] == "completed"
+
+
+def test_codebuddy_adapter_reports_cancelled_status(monkeypatch, tmp_path: Path) -> None:
+    from askd.adapters import codebuddy as codebuddy_mod
+
+    notifications: list[dict] = []
+
+    class _Session:
+        work_dir = str(tmp_path)
+        codebuddy_session_path = None
+        runtime_dir = tmp_path
+        data = {}
+
+        def ensure_pane(self):
+            return True, "pane-1"
+
+    class _Backend:
+        def send_text(self, pane_id: str, prompt: str) -> None:
+            return None
+
+        def is_alive(self, pane_id: str) -> bool:
+            return True
+
+    class _Reader:
+        def __init__(self, work_dir: Path, pane_log_path: Path | None = None):
+            self.session_path = tmp_path / "session.json"
+            self.work_dir = work_dir
+
+        def set_preferred_session(self, path: Path) -> None:
+            return None
+
+        def capture_state(self) -> dict:
+            return {"msg_count": 0, "session_path": self.session_path}
+
+        def wait_for_events(self, state: dict, timeout: float):
+            # Return empty to avoid blocking - cancellation is tested via cancel_event
+            return [], state
+
+        def wait_for_message(self, state: dict, timeout: float):
+            return "", {"msg_count": 1, "session_path": self.session_path}
+
+    monkeypatch.setattr(codebuddy_mod, "load_project_session", lambda work_dir, instance=None: _Session())
+    monkeypatch.setattr(codebuddy_mod, "get_backend_for_session", lambda data: _Backend())
+    monkeypatch.setattr(codebuddy_mod, "CodebuddyLogReader", _Reader)
+    monkeypatch.setattr(codebuddy_mod, "notify_completion", lambda **kwargs: notifications.append(kwargs))
+    monkeypatch.setattr(codebuddy_mod, "_write_log", lambda line: None)
+
+    req = ProviderRequest(
+        client_id="c1",
+        work_dir=str(tmp_path),
+        timeout_s=5.0,
+        quiet=False,
+        message="hello",
+        caller="claude",
+    )
+    cancel_event = threading.Event()
+    cancel_event.set()
+    task = QueuedTask(
+        request=req,
+        created_ms=0,
+        req_id="req-1",
+        done_event=threading.Event(),
+        cancelled=True,
+        cancel_event=cancel_event,
+    )
+
+    result = CodebuddyAdapter().handle_task(task)
 
     assert result.status == "cancelled"
     assert notifications[0]["status"] == "cancelled"

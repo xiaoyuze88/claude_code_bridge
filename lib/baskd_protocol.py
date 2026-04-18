@@ -17,7 +17,7 @@ from ccb_protocol import (
     strip_done_text,
 )
 
-ANY_DONE_LINE_RE = re.compile(r"^\s*CCB_DONE:\s*(?:[0-9a-f]{32}|\d{8}-\d{6}-\d{3}-\d+-\d+)\s*$", re.IGNORECASE)
+ANY_DONE_LINE_RE = re.compile(r"^[^\w\n]*CCB_DONE:\s*(?:[0-9a-f]{32}|\d{8}-\d{6}-\d{3}-\d+-\d+)\s*$", re.IGNORECASE)
 
 
 def wrap_codebuddy_prompt(message: str, req_id: str) -> str:
@@ -45,7 +45,7 @@ def extract_reply_for_req(text: str, req_id: str) -> str:
     if not lines:
         return ""
 
-    target_re = re.compile(rf"^\s*CCB_DONE:\s*{re.escape(req_id)}\s*$", re.IGNORECASE)
+    target_re = re.compile(rf"^[^\w\n]*CCB_DONE:\s*{re.escape(req_id)}\s*$", re.IGNORECASE)
     done_idxs = [i for i, ln in enumerate(lines) if ANY_DONE_LINE_RE.match(ln or "")]
     target_idxs = [i for i in done_idxs if target_re.match(lines[i] or "")]
 

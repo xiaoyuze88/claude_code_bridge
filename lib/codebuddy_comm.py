@@ -51,9 +51,13 @@ def _strip_ansi(text: str) -> str:
 # CCB marker patterns
 # ---------------------------------------------------------------------------
 
-_CCB_REQ_ID_RE = re.compile(r"^\s*CCB_REQ_ID:\s*(\S+)\s*$", re.MULTILINE)
+# CodeBuddy TUI renders CCB marker lines as Markdown list items, prepending a
+# bullet character (● U+25CF) and optional spaces. The patterns below accept
+# any leading non-word, non-newline characters before the "CCB_" prefix so that
+# both plain "CCB_DONE: <id>" and "● CCB_DONE: <id>" are recognised.
+_CCB_REQ_ID_RE = re.compile(r"^[^\w\n]*CCB_REQ_ID:\s*(\S+)\s*$", re.MULTILINE)
 _CCB_DONE_RE = re.compile(
-    r"^\s*CCB_DONE:\s*(?:[0-9a-f]{32}|\d{8}-\d{6}-\d{3}-\d+-\d+)\s*$",
+    r"^[^\w\n]*CCB_DONE:\s*(?:[0-9a-f]{32}|\d{8}-\d{6}-\d{3}-\d+-\d+)\s*$",
     re.IGNORECASE | re.MULTILINE,
 )
 
