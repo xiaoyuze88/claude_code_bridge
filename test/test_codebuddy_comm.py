@@ -281,3 +281,115 @@ def test_extract_marker_with_bullet_on_both(tmp_path: Path) -> None:
 
     assert message is not None
     assert "Here is my answer." in message
+
+
+# ---------------------------------------------------------------------------
+# B3 回归测试: CodebuddyLogReader 边界情况
+# ---------------------------------------------------------------------------
+
+
+def test_large_log_extracts_last_block(tmp_path: Path) -> None:
+    """Large log (many exchanges) — latest_message returns the last block."""
+    from ccb_protocol import make_req_id as _make
+
+    log_path = tmp_path / "pane.log"
+    # Write 50 request/reply pairs
+    lines = []
+    last_reply = ""
+    for i in range(50):
+        rid = _make()
+        reply = f"reply number {i}"
+        last_reply = reply
+        lines.append(f"CCB_REQ_ID: {rid}\n{reply}\nCCB_DONE: {rid}\n")
+    _write_pane_log(log_path, "".join(lines))
+
+    reader = CodebuddyLogReader(work_dir=tmp_path, pane_log_path=log_path)
+    message = reader.latest_message()
+
+    assert message is not None
+    assert last_reply in message
+
+
+def test_partial_reply_no_done_marker(tmp_path: Path) -> None:
+    """Log ends mid-reply (no CCB_DONE yet) — latest_message returns partial content."""
+    req_id = make_req_id()
+    log_path = tmp_path / "pane.log"
+    content = f"CCB_REQ_ID: {req_id}\nPartial answer so far..."
+    _write_pane_log(log_path, content)
+
+    reader = CodebuddyLogReader(work_dir=tmp_path, pane_log_path=log_path)
+    message = reader.latest_message()
+
+    assert message is not None
+    assert "Partial answer so far..." in message
+
+
+def test_non_utf8_bytes_handled_gracefully(tmp_path: Path) -> None:
+    """Log file with non-UTF-8 bytes — reader must not raise, uses replacement chars."""
+    req_id = make_req_id()
+    log_path = tmp_path / "pane.log"
+    # Write binary content: valid UTF-8 markers + invalid byte sequence in body
+    good_prefix = f"CCB_REQ_ID: {req_id}\n".encode("utf-8")
+    bad_bytes = b"answer with bad bytes \xff\xfe\x80\n"
+    good_suffix = f"CCB_DONE: {req_id}\n".encode("utf-8")
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    log_path.write_bytes(good_prefix + bad_bytes + good_suffix)
+
+    reader = CodebuddyLogReader(work_dir=tmp_path, pane_log_path=log_path)
+    # Should not raise; content with replacement chars returned
+    message = reader.latest_message()
+
+    assert message is not None
+    assert "answer with bad bytes" in message
+
+
+def test_empty_log_returns_none(tmp_path: Path) -> None:
+    """Empty log file — latest_message returns None (no content)."""
+    log_path = tmp_path / "pane.log"
+    _write_pane_log(log_path, "")
+
+    reader = CodebuddyLogReader(work_dir=tmp_path, pane_log_path=log_path)
+    # Empty file has no markers and no content — should return None
+    message = reader.latest_message()
+
+    assert message is None
+
+
+def test_log_with_only_noise_no_markers(tmp_path: Path) -> None:
+    """Log with random terminal noise but no CCB markers — returns the stripped text."""
+    log_path = tmp_path / "pane.log"
+    # No CCB markers — _extract_assistant_blocks falls back to returning entire stripped text
+    noise = "\x1b[2J\x1b[H\x1b[?25l some terminal output here \x1b[?25h"
+    _write_pane_log(log_path, noise)
+
+    reader = CodebuddyLogReader(work_dir=tmp_path, pane_log_path=log_path)
+    message = reader.latest_message()
+
+    # Without markers, fall-through returns the non-empty stripped text
+    assert message is not None
+    assert "some terminal output here" in message
+
+
+def test_read_new_content_incremental(tmp_path: Path) -> None:
+    """try_get_message only reads content added after the captured state."""
+    req_id1 = make_req_id()
+    req_id2 = make_req_id()
+    log_path = tmp_path / "pane.log"
+
+    # Write first exchange
+    _write_pane_log(log_path, f"CCB_REQ_ID: {req_id1}\nfirst reply\nCCB_DONE: {req_id1}\n")
+
+    reader = CodebuddyLogReader(work_dir=tmp_path, pane_log_path=log_path)
+    state = reader.capture_state()
+
+    # Append second exchange
+    with log_path.open("a", encoding="utf-8") as f:
+        f.write(f"CCB_REQ_ID: {req_id2}\nsecond reply\nCCB_DONE: {req_id2}\n")
+
+    message, new_state = reader.try_get_message(state)
+
+    assert message is not None
+    assert "second reply" in message
+    # First reply must NOT appear — we only read the incremental bytes
+    assert "first reply" not in message
+    assert new_state["offset"] > state["offset"]
