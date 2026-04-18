@@ -6,26 +6,28 @@
 
 ## 🎯 下次会话从这里开始
 
-**当前位置:** Phase C0（决策门）——前置条件**已满足**，等用户确认是否进入 Phase C
+**当前位置:** 验收测试重新定义阶段
 
-**已完成 commits:**
+**已完成 commits（本分支）:**
 - b08c84e: 修复 bullet 前缀导致 CCB_DONE marker 不被识别
 - fb8a979: 修复 handle_task 使用 live pane_log_path
 - 23b7470: 规划文件提交
 - 8f48aef: B1 验收清单 docs/codebuddy_acceptance.md
-- 42a49d1: smoke 脚本框架
 - cf19905: B2 smoke 脚本修复 + 首次跑记录（23 passed / 2 skipped）
-- f74dc65: B3 边界回归测试（6 new tests, 310 passed total）
+- f74dc65: B3 边界回归测试（310 passed total）
+- ec9d4e5: 修正 pane_id 问题描述（非 bug，是使用姿势）
 
-**Phase B 完成状态: B1 ✅, B2 ✅, B3 ✅**
+**关键认知更新（2026-04-18 Session 3 末）:**
+- 命令行 smoke 测试（25/25）≠ 真实场景验证
+- 真实场景：Claude Code 安装 CCB skill → `ask codebuddy` → CodeBuddy 处理 → `pend codebuddy`
+- 我（CodeBuddy）无法从 Bash 工具里启动另一个 CodeBuddy（TTY 检测失败）
+- Launcher 层（`ccb codebuddy`）只能由用户手动在 pane 里跑，不归 orchestrator 管
+- 上游 ccb 已更新到 6.x，本地还是 5.2.9——下次会话需要先评估是否需要 rebase/merge
 
-**smoke 脚本 live session 验证（2026-04-18）: 25 passed, 0 failed, 0 skipped ✅**
-
-**新发现：** `tmux split-window "ccb -a codebuddy"` 启动方式导致 pane_id 偏差——非 bug，是使用姿势问题（见 findings.md）。正确方式：先 split，再在新 pane 里直接跑 `ccb codebuddy`。
-
-**下一步:**
-- 等用户确认当前 CodeBuddy 是否"可用"状态满足需求
-- 如需剥离其他 provider，进入 C0 决策门
+**下一步（优先级顺序）:**
+1. 评估 ccb 6.x 的变更对 CodeBuddy 实现的影响，决定是否先 merge upstream
+2. 在真实场景（Claude Code + skill + CodeBuddy pane）里手动验证 ask/pend 通路
+3. 根据真实验证结果决定是否还有 bug 需要修
 ---
 
 ## 2026-04-18 · Session 3 · B2 E2E smoke 脚本跑通
