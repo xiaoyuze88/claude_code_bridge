@@ -2,7 +2,30 @@
 
 > 持久化调研发现。任何非代码可推导的事实都放这里,避免下次对话重复调研。
 
-**最后更新:** 2026-04-18 Session 2（A1 bug 根因确认并修复）
+**最后更新:** 2026-04-18 Session 3（live session smoke 验证，发现 pane_id 写入 bug）
+
+---
+
+## 新发现 Bug：pane_id 写入错误（2026-04-18 Session 3）
+
+**现象：** `tmux split-window "python3.10 ./ccb -a codebuddy"` 启动时，session 文件写入的 `pane_id` 是执行启动命令的 pane（`%5`/bash），而不是实际跑 CodeBuddy 进程的 pane（`%6`/python3.10）。
+
+**影响：** `ask codebuddy` 的消息注入到了错误的 pane（shell），不是 CodeBuddy 界面。本次通过手动修正 session 文件 `pane_id` 为 `%6` 绕过。
+
+**根因位置：** `ccb` 主脚本的 `_write_codebuddy_session()` / `_start_codebuddy_tmux()`，写 session 时记录的是 `split-window` 命令执行所在 pane，而不是 split 出来的新 pane。
+
+**待处理：** Phase A2.x（鲁棒性修复），但需要动 `ccb` 主脚本（5000+ 行，属于高风险操作，需先问用户）。
+
+---
+
+## B2 live session 验证结果（2026-04-18 Session 3）
+
+## B2 live session 验证结果（2026-04-18 Session 3）
+
+smoke 脚本 `bash test/e2e/codebuddy_smoke.sh` 在有活跃 CodeBuddy 会话下首次完整运行：
+- **25 passed, 0 failed, 0 skipped**
+- Section 5（ccb-ping + ask+pend）全绿
+- 需手动修正 session 文件 pane_id（见上方 bug）
 
 ---
 

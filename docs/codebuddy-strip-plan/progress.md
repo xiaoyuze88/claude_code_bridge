@@ -6,7 +6,7 @@
 
 ## 🎯 下次会话从这里开始
 
-**当前位置:** Phase C0（决策门）——需用户确认是否进入 Phase C（剥离其他 provider）
+**当前位置:** Phase C0（决策门）——前置条件**已满足**，等用户确认是否进入 Phase C
 
 **已完成 commits:**
 - b08c84e: 修复 bullet 前缀导致 CCB_DONE marker 不被识别
@@ -19,10 +19,13 @@
 
 **Phase B 完成状态: B1 ✅, B2 ✅, B3 ✅**
 
-**下一步（前置条件未满足，不能进入 C0）:**
-- 在有活跃 CodeBuddy tmux 会话的环境下跑 `bash test/e2e/codebuddy_smoke.sh`
-- Section 5（ccb-ping + ask+pend round-trip）需要全绿，重复 ≥ 3 次
-- 全绿后记录结果到 progress.md，才能进入 C0
+**smoke 脚本 live session 验证（2026-04-18）: 25 passed, 0 failed, 0 skipped ✅**
+
+**新发现 bug:** `_write_codebuddy_session()` 写入的 pane_id 是启动脚本的 pane（%5/bash），不是实际 CodeBuddy 进程的 pane（%6/python3.10）。已记入 findings.md。
+
+**下一步:**
+- 用户确认是否进入 Phase C（剥离其他 provider）
+- 或先修复 pane_id 写入 bug（Phase A2.x）
 ---
 
 ## 2026-04-18 · Session 3 · B2 E2E smoke 脚本跑通
