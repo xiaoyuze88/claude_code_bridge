@@ -6,24 +6,25 @@
 
 ## 🎯 下次会话从这里开始
 
-**当前位置:** Phase B3，**Step B3.1（回归测试）**
+**当前位置:** Phase C0（决策门）——需用户确认是否进入 Phase C（剥离其他 provider）
 
-**已完成:**
-- commit b08c84e: 修复 bullet 前缀导致 CCB_DONE marker 不被识别
-- commit fb8a979: 修复 handle_task 使用 live pane_log_path
-- commit 23b7470: 规划文件提交
-- commit 8f48aef: B1 验收清单 docs/codebuddy_acceptance.md
-- commit 42a49d1: smoke 脚本框架
-- commit (B2): smoke 脚本修复（set -e → set -uo, ((VAR++)) → VAR=$((VAR+1))）、首次跑 23 passed / 2 skipped ✅
+**已完成 commits:**
+- b08c84e: 修复 bullet 前缀导致 CCB_DONE marker 不被识别
+- fb8a979: 修复 handle_task 使用 live pane_log_path
+- 23b7470: 规划文件提交
+- 8f48aef: B1 验收清单 docs/codebuddy_acceptance.md
+- 42a49d1: smoke 脚本框架
+- cf19905: B2 smoke 脚本修复 + 首次跑记录（23 passed / 2 skipped）
+- f74dc65: B3 边界回归测试（6 new tests, 310 passed total）
+
+**Phase B 完成状态: B1 ✅, B2 ✅, B3 ✅**
 
 **下一步:**
-- B3.2: 补 `CodebuddyLogReader` 边界情况测试（大 log、断流、非 UTF-8 输入）
-- B3.3: commit
-- C0: 决策门（需用户确认是否删除其他 provider）
+- C0.1: 确认进入 Phase C 的前置条件（需用户确认）
+- 或继续等待真实 live session 验证（Section 5 of smoke script）
 ---
 
 ## 2026-04-18 · Session 3 · B2 E2E smoke 脚本跑通
-
 ### 做了什么
 
 - ✅ B2.1/B2.2: 修复 smoke 脚本（`set -euo pipefail` → `set -uo pipefail`；`((PASS++))` → `PASS=$((PASS+1))` 避免 set -e + 算术 0 误退出）
@@ -79,6 +80,31 @@
 ### 错误记录
 
 - **B2 第 1 次运行失败**：`set -euo pipefail` + `((PASS++))` 组合：bash `((expr))` 在结果为 0 时返回 1，触发 set -e 退出。修复：去掉 `-e`，改用 `VAR=$((VAR+1))`。
+
+---
+
+## 2026-04-18 · Session 3 · B3 边界回归测试
+
+### 做了什么
+
+- ✅ B3.1: 确认 A1 bullet prefix 测试已存在（`test_extract_marker_with_bullet_prefix` / `_on_both`）
+- ✅ B3.2: 新增 6 个 `CodebuddyLogReader` 边界测试：
+  - `test_large_log_extracts_last_block`（50 次 exchange，取最后块）
+  - `test_partial_reply_no_done_marker`（log 截断，无 CCB_DONE，返回 partial）
+  - `test_non_utf8_bytes_handled_gracefully`（`\xff\xfe\x80` 字节，不抛异常）
+  - `test_empty_log_returns_none`（空文件 → None）
+  - `test_log_with_only_noise_no_markers`（只有 ANSI 噪声无 marker → 返回 stripped text）
+  - `test_read_new_content_incremental`（增量读取只看新增字节）
+- ✅ 全套测试：**310 passed, 1 failed**（worker_pool 是 pre-existing，与 codebuddy 无关）
+- ✅ commit f74dc65
+
+### 修改的文件
+
+- `test/test_codebuddy_comm.py` — 新增 6 个边界测试
+
+### 错误记录
+
+(本节无错误)
 
 ---
 

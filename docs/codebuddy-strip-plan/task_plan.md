@@ -153,12 +153,12 @@
 
 ### B3 · 增加针对性回归测试
 
-**Status:** ⏳ pending
-**Files:** `test/test_codebuddy_comm.py`, 可能新建 `test/test_codebuddy_ansi_marker.py`
+**Status:** ✅ done (2026-04-18 Session 3, commit f74dc65)
+**Files:** `test/test_codebuddy_comm.py`
 
-- [ ] Step B3.1:A1 引入的修复要有专属回归测试——A1.3 那个测试是第一个
-- [ ] Step B3.2:补测试覆盖 `CodebuddyLogReader` 的边界情况(大 log、断流、非 UTF-8 输入等)
-- [ ] Step B3.3:Commit
+- [x] Step B3.1:A1 引入的修复要有专属回归测试——bullet prefix 测试已有
+- [x] Step B3.2:补测试覆盖 `CodebuddyLogReader` 的边界情况(大 log、断流、非 UTF-8 输入等)——6 个新测试
+- [x] Step B3.3:Commit f74dc65
 
 **Exit Criteria:** 有文档化的验收清单 + 可重复的 E2E 脚本 + 关键路径有回归测试。之后删代码时,这些是安全网。
 
