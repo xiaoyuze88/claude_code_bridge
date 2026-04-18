@@ -1,0 +1,4 @@
+- [⛔ 严禁写到 ~/.codebuddy/projects/*/memory](feedback_memory_location.md) — **硬性规则**:memory 必须写到项目内 .codebuddy/memory/,不要用 auto memory 默认路径
+- [CCB → CodeBuddy-only 改造计划](project_ccb_strip_plan.md) — 三阶段方案,计划文件在 docs/codebuddy-strip-plan/
+- [复杂改造任务的规划风格](feedback_planning_style.md) — 用 planning-with-files skill 落盘三文件,支持断点续跑
+- [规划文件放项目子目录,不放根目录](feedback_plan_file_location.md) — 默认放 docs/<topic>-plan/,不污染根目录
