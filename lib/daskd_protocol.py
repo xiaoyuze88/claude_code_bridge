@@ -41,7 +41,7 @@ def _load_droid_skills() -> str:
         _SKILL_CACHE = ""
         return _SKILL_CACHE
     parts: list[str] = []
-    for name in ("cask.md", "gask.md", "lask.md", "oask.md"):
+    for name in ("cask.md", "gask.md", "lask.md", "oask.md", "bask.md"):
         path = skills_dir / name
         if not path.is_file():
             continue

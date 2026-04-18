@@ -63,3 +63,42 @@ def test_opencode_comm_find_session_file_prefers_ccb_session_file(tmp_path: Path
     comm = object.__new__(OpenCodeCommunicator)
     assert comm._find_session_file() == session
 
+
+def test_codebuddy_comm_find_session_file_prefers_ccb_session_file(tmp_path: Path, monkeypatch) -> None:
+    from codebuddy_comm import CodebuddyCommunicator
+
+    session = _make_session(tmp_path, ".codebuddy-session")
+    other = tmp_path / "elsewhere"
+    other.mkdir()
+    monkeypatch.chdir(other)
+    monkeypatch.setenv("CCB_SESSION_FILE", str(session))
+
+    comm = object.__new__(CodebuddyCommunicator)
+    assert comm._find_session_file() == session
+
+
+def test_copilot_comm_find_session_file_prefers_ccb_session_file(tmp_path: Path, monkeypatch) -> None:
+    from copilot_comm import CopilotCommunicator
+
+    session = _make_session(tmp_path, ".copilot-session")
+    other = tmp_path / "elsewhere"
+    other.mkdir()
+    monkeypatch.chdir(other)
+    monkeypatch.setenv("CCB_SESSION_FILE", str(session))
+
+    comm = object.__new__(CopilotCommunicator)
+    assert comm._find_session_file() == session
+
+
+def test_qwen_comm_find_session_file_prefers_ccb_session_file(tmp_path: Path, monkeypatch) -> None:
+    from qwen_comm import QwenCommunicator
+
+    session = _make_session(tmp_path, ".qwen-session")
+    other = tmp_path / "elsewhere"
+    other.mkdir()
+    monkeypatch.chdir(other)
+    monkeypatch.setenv("CCB_SESSION_FILE", str(session))
+
+    comm = object.__new__(QwenCommunicator)
+    assert comm._find_session_file() == session
+

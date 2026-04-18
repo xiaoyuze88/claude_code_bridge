@@ -23,6 +23,7 @@ DEFAULT_SUBJECT_PREFIXES = {
     "gemini": "[gemini]",
     "opencode": "[opencode]",
     "droid": "[droid]",
+    "codebuddy": "[codebuddy]",
 }
 
 

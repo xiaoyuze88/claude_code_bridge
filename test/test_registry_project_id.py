@@ -57,7 +57,7 @@ def test_upsert_registry_merges_providers(tmp_path: Path, monkeypatch: pytest.Mo
             "ccb_project_id": pid,
             "work_dir": str(work_dir),
             "terminal": "tmux",
-            "providers": {"gemini": {"pane_id": "%1", "session_file": str(work_dir / ".ccb" / ".gemini-session")}},
+            "providers": {"gemini": {"pane_id": "%1", "session_file": str(work_dir / ".ccb" / ".gemini-session")}, "codebuddy": {"pane_id": "%2", "session_file": str(work_dir / ".ccb" / ".codebuddy-session")}},
         }
     )
     assert ok2 is True
@@ -68,6 +68,7 @@ def test_upsert_registry_merges_providers(tmp_path: Path, monkeypatch: pytest.Mo
     assert "providers" in data
     assert "codex" in data["providers"]
     assert "gemini" in data["providers"]
+    assert "codebuddy" in data["providers"]
 
 
 def test_load_registry_by_project_id_filters_dead_panes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

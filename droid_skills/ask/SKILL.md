@@ -1,6 +1,6 @@
 ---
 name: ask
-description: Send via ask, end turn immediately; use when user explicitly delegates to any AI provider (gemini/codex/opencode/droid); NOT for questions about the providers themselves.
+description: Send via ask, end turn immediately; use when user explicitly delegates to any AI provider (gemini/codex/opencode/droid/codebuddy); NOT for questions about the providers themselves.
 metadata:
   short-description: Ask AI provider asynchronously
 ---
@@ -17,6 +17,7 @@ The first argument must be the provider name. The message MUST be provided via s
 - `codex` - Send to Codex
 - `opencode` - Send to OpenCode
 - `claude` - Send to Claude
+- `codebuddy` - Send to CodeBuddy
 Optional flags after the provider:
 - `--foreground` / `--background`
 - Env overrides: `CCB_ASK_FOREGROUND=1` / `CCB_ASK_BACKGROUND=1`

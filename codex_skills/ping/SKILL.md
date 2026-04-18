@@ -1,6 +1,6 @@
 ---
 name: ping
-description: Test connectivity with AI provider (gemini/codex/opencode/droid/claude).
+description: Test connectivity with AI provider (gemini/codex/opencode/droid/claude/codebuddy).
 metadata:
   short-description: Test AI provider connectivity
 ---
@@ -17,6 +17,7 @@ The first argument must be the provider name:
 - `opencode` - Test OpenCode
 - `droid` - Test Droid
 - `claude` - Test Claude
+- `codebuddy` - Test CodeBuddy
 
 ## Execution (MANDATORY)
 

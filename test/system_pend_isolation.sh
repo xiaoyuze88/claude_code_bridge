@@ -331,6 +331,64 @@ else
   fail "opend output mismatch: ${OPEND_OUT}"
 fi
 
+log "Setup: CodeBuddy sessions"
+CODEBUDDY_ROOT="${TEST_DIR1}/_codebuddy_pend_${RUN_ID}"
+"${PYTHON}" - "${CODEBUDDY_ROOT}" "${PROJ_A}" "${PROJ_B}" "${PID_A}" <<'PY'
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+proj_a = Path(sys.argv[2])
+proj_b = Path(sys.argv[3])
+pid_a = sys.argv[4]
+
+def droid_slug(path: Path) -> str:
+    import re
+    return re.sub(r"[^A-Za-z0-9]", "-", str(path))
+
+def write_session(proj: Path, label: str) -> Path:
+    slug = droid_slug(proj)
+    session_id = f"codebuddy-{label}"
+    session_path = root / slug / f"{session_id}.jsonl"
+    session_path.parent.mkdir(parents=True, exist_ok=True)
+    entry = {"type": "session_start", "id": session_id, "cwd": str(proj)}
+    session_path.write_text(json.dumps(entry, ensure_ascii=False) + "\n", encoding="utf-8")
+    return session_path
+
+def write_binding(proj: Path, session_path: Path, session_id: str) -> None:
+    path = proj / ".ccb" / ".codebuddy-session"
+    data = {
+        "codebuddy_session_path": str(session_path),
+        "codebuddy_session_id": session_id,
+        "active": True,
+        "pane_id": "test",
+        "pane_log_path": str(session_path),
+    }
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+sa = write_session(proj_a, "A")
+sb = write_session(proj_b, "B")
+write_binding(proj_a, sa, f"codebuddy-A")
+write_binding(proj_b, sb, f"codebuddy-B")
+PY
+
+log "Test: bpend isolation"
+BPEND_OUT="$(
+  cd "${PROJ_A}" && \
+  env CODEBUDDY_SESSIONS_ROOT="${CODEBUDDY_ROOT}" CCB_SESSION_FILE= \
+    "${PYTHON}" "${ROOT}/bin/bpend" 2>"${OUT_DIR}/bpend.err"
+)"
+BPEND_RC=$?
+if [ "${BPEND_RC}" -ne 0 ]; then
+  fail "bpend rc=${BPEND_RC}"
+elif echo "${BPEND_OUT}" | grep -q "stub reply"; then
+  ok "bpend isolation"
+else
+  fail "bpend output mismatch: ${BPEND_OUT}"
+fi
+
 if [ "${FAIL}" -ne 0 ]; then
   echo "FAILURES DETECTED"
   exit 1

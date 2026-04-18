@@ -17,6 +17,7 @@ The first argument must be the provider name. The message MUST be provided via s
 - `claude` - Send to Claude
 - `opencode` - Send to OpenCode
 - `droid` - Send to Droid
+- `codebuddy` - Send to CodeBuddy
 
 ## Execution (MANDATORY)
 

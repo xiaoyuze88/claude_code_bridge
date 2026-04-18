@@ -27,7 +27,7 @@ def test_run_up_sorts_providers_in_tmux(monkeypatch, tmp_path: Path) -> None:
     monkeypatch.setenv("TMUX_PANE", "%0")
     monkeypatch.setattr(ccb, "detect_terminal", lambda: "tmux")
 
-    launcher = ccb.AILauncher(providers=["opencode", "gemini", "codex"])
+    launcher = ccb.AILauncher(providers=["codebuddy", "opencode", "gemini", "codex"])
     launcher.terminal_type = "tmux"
 
     called: list[str] = []
@@ -45,7 +45,7 @@ def test_run_up_sorts_providers_in_tmux(monkeypatch, tmp_path: Path) -> None:
 
     rc = launcher.run_up()
     assert rc == 0
-    assert called == ["gemini", "opencode"]
+    assert called == ["gemini", "opencode", "codebuddy"]
 
 
 def test_start_codex_tmux_writes_bridge_pid(monkeypatch, tmp_path: Path) -> None:
@@ -130,7 +130,7 @@ def test_run_up_backfills_existing_claude_session_work_dir_fields(monkeypatch, t
     monkeypatch.setenv("TMUX_PANE", "%0")
     monkeypatch.setattr(ccb, "detect_terminal", lambda: "tmux")
 
-    launcher = ccb.AILauncher(providers=["codex"])
+    launcher = ccb.AILauncher(providers=["codex", "codebuddy"])
     launcher.terminal_type = "tmux"
 
     monkeypatch.setattr(launcher, "_start_provider_in_current_pane", lambda *_args, **_kwargs: 0)

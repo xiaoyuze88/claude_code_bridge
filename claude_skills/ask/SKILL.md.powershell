@@ -1,6 +1,6 @@
 ---
 name: ask
-description: Async via ask, end turn immediately; use when user explicitly delegates to any AI provider (gemini/codex/opencode/droid); NOT for questions about the providers themselves.
+description: Async via ask, end turn immediately; use when user explicitly delegates to any AI provider (gemini/codex/opencode/droid/codebuddy); NOT for questions about the providers themselves.
 metadata:
   short-description: Ask AI provider asynchronously
 ---
@@ -16,6 +16,7 @@ The first argument must be the provider name, followed by the message:
 - `codex` - Send to Codex
 - `opencode` - Send to OpenCode
 - `droid` - Send to Droid
+- `codebuddy` - Send to CodeBuddy
 
 ## Execution (MANDATORY)
 

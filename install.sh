@@ -154,6 +154,9 @@ LEGACY_SCRIPTS=(
   oaskd
   laskd
   daskd
+  baskd
+  haskd
+  qaskd
 )
 
 usage() {
@@ -873,6 +876,57 @@ install_droid_skills() {
   echo "Updated Factory skills directory: $skills_dst"
 }
 
+install_codebuddy_skills() {
+  local skills_src="$REPO_ROOT/codebuddy_skills"
+  local skills_dst="${CODEBUDDY_HOME:-$HOME/.codebuddy}/skills"
+
+  if [[ ! -d "$skills_src" ]]; then
+    return
+  fi
+
+  mkdir -p "$skills_dst"
+
+  # Clean up obsolete CCB skills (replaced by unified ask/ping/pend)
+  local obsolete_skills="cask gask oask dask lask bask cpend gpend opend dpend lpend bpend cping gping oping dping lping bping"
+  for obs_skill in $obsolete_skills; do
+    if [[ -d "$skills_dst/$obs_skill" ]]; then
+      rm -rf "$skills_dst/$obs_skill"
+      echo "  Removed obsolete skill: $obs_skill"
+    fi
+  done
+
+  echo "Installing CodeBuddy skills..."
+  for skill_dir in "$skills_src"/*/; do
+    [[ -d "$skill_dir" ]] || continue
+    local skill_name
+    skill_name=$(basename "$skill_dir")
+
+    local src_skill_md=""
+    if [[ -f "$skill_dir/SKILL.md" ]]; then
+      src_skill_md="$skill_dir/SKILL.md"
+    else
+      continue
+    fi
+
+    local dst_dir="$skills_dst/$skill_name"
+    local dst_skill_md="$dst_dir/SKILL.md"
+    mkdir -p "$dst_dir"
+    cp -f "$src_skill_md" "$dst_skill_md"
+
+    # Copy additional subdirectories (e.g., references/) if they exist
+    for subdir in "$skill_dir"*/; do
+      if [[ -d "$subdir" ]]; then
+        local subdir_name
+        subdir_name=$(basename "$subdir")
+        cp -rf "$subdir" "$dst_dir/$subdir_name"
+      fi
+    done
+
+    echo "  Updated CodeBuddy skill: $skill_name"
+  done
+  echo "Updated CodeBuddy skills directory: $skills_dst"
+}
+
 install_droid_delegation() {
   if [[ "${CCB_DROID_AUTOINSTALL:-1}" == "0" ]]; then
     return
@@ -1546,6 +1600,7 @@ install_all() {
   install_claude_skills
   install_codex_skills
   install_droid_skills
+  install_codebuddy_skills
   install_droid_delegation
   install_claude_md_config
   install_agents_md_config
@@ -1757,6 +1812,23 @@ uninstall_droid_skills() {
   done
 }
 
+uninstall_codebuddy_skills() {
+  local skills_dst="${CODEBUDDY_HOME:-$HOME/.codebuddy}/skills"
+  local ccb_skills="ask ping pend mounted all-plan file-op"
+
+  if [[ ! -d "$skills_dst" ]]; then
+    return
+  fi
+
+  echo "Removing CCB CodeBuddy skills..."
+  for skill in $ccb_skills; do
+    if [[ -d "$skills_dst/$skill" ]]; then
+      rm -rf "$skills_dst/$skill"
+      echo "  Removed skill: $skill"
+    fi
+  done
+}
+
 uninstall_droid_delegation() {
   if ! command -v droid >/dev/null 2>&1; then
     return
@@ -1839,6 +1911,9 @@ uninstall_all() {
 
   # 9. Remove Droid skills
   uninstall_droid_skills
+
+  # 10. Remove CodeBuddy skills
+  uninstall_codebuddy_skills
 
   # 10. Remove Droid MCP delegation
   uninstall_droid_delegation

@@ -23,16 +23,17 @@ from .formatter import ContextFormatter
 class ContextTransfer:
     """Orchestrate context transfer between providers."""
 
-    SUPPORTED_PROVIDERS = ("codex", "gemini", "opencode", "droid")
-    SUPPORTED_SOURCES = ("auto", "claude", "codex", "gemini", "opencode", "droid")
+    SUPPORTED_PROVIDERS = ("codex", "gemini", "opencode", "droid", "codebuddy")
+    SUPPORTED_SOURCES = ("auto", "claude", "codex", "gemini", "opencode", "droid", "codebuddy")
     SOURCE_SESSION_FILES = {
         "claude": ".claude-session",
         "codex": ".codex-session",
         "gemini": ".gemini-session",
         "opencode": ".opencode-session",
         "droid": ".droid-session",
+        "codebuddy": ".codebuddy-session",
     }
-    DEFAULT_SOURCE_ORDER = ("claude", "codex", "gemini", "opencode", "droid")
+    DEFAULT_SOURCE_ORDER = ("claude", "codex", "gemini", "opencode", "droid", "codebuddy")
     DEFAULT_FALLBACK_PAIRS = 50
 
     def __init__(
@@ -527,6 +528,7 @@ class ContextTransfer:
             "gemini": "gask",
             "opencode": "oask",
             "droid": "dask",
+            "codebuddy": "bask",
         }
         cmd = cmd_map.get(provider, "ask")
 

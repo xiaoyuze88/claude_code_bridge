@@ -35,3 +35,17 @@ def test_async_mode_fails_fast_when_unified_daemon_unavailable(tmp_path: Path) -
     assert proc.returncode == 1
     assert "Unified askd daemon not running" in proc.stderr
     assert "[CCB_ASYNC_SUBMITTED" not in proc.stdout
+
+
+def test_async_mode_fails_fast_when_unified_daemon_unavailable_codebuddy(tmp_path: Path) -> None:
+    env = dict(os.environ)
+    env["CCB_CALLER"] = "claude"
+    env["CCB_UNIFIED_ASKD"] = "1"
+    env["CCB_ASKD_AUTOSTART"] = "0"
+    env["CCB_RUN_DIR"] = str(tmp_path / "run")
+
+    proc = _run_ask(["codebuddy", "hello"], cwd=tmp_path, env=env)
+
+    assert proc.returncode == 1
+    assert "Unified askd daemon not running" in proc.stderr
+    assert "[CCB_ASYNC_SUBMITTED" not in proc.stdout

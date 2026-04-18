@@ -58,8 +58,32 @@ echo "----------------------------"
 echo "Gemini 成功率: $SUCCESS_COUNT/$TOTAL_COUNT"
 echo ""
 
-# 测试 3: 降级检测（req_id 不匹配）
-echo "测试 3: 降级完成检测"
+# 测试 3: Codebuddy 稳定性
+echo "测试 3: Codebuddy 连续调用"
+echo "----------------------------"
+SUCCESS_COUNT=0
+TOTAL_COUNT=3
+
+for i in {1..3}; do
+    echo "Codebuddy 调用 $i/3..."
+    CCB_CALLER=claude ask codebuddy "请回复：测试 $i 成功" &
+    sleep 3
+
+    if pend codebuddy; then
+        echo "✓ 调用 $i 成功"
+        ((SUCCESS_COUNT++))
+    else
+        echo "✗ 调用 $i 失败"
+    fi
+    echo ""
+done
+
+echo "----------------------------"
+echo "Codebuddy 成功率: $SUCCESS_COUNT/$TOTAL_COUNT"
+echo ""
+
+# 测试 4: 降级检测（req_id 不匹配）
+echo "测试 4: 降级完成检测"
 echo "----------------------------"
 echo "注意：这个测试会在日志中看到 WARN 消息，但应该仍然完成"
 echo "检查日志文件以验证降级检测是否工作"
@@ -71,6 +95,7 @@ echo ""
 echo "预期结果："
 echo "1. OpenCode 第二次调用应该成功（修复了会话 ID 固定问题）"
 echo "2. Gemini 应该稳定返回（修复了降级检测）"
-echo "3. 即使 req_id 不匹配，也应该能完成（降级模式）"
+echo "3. Codebuddy 应该稳定返回"
+echo "4. 即使 req_id 不匹配，也应该能完成（降级模式）"
 echo ""
 echo "如果所有测试通过，说明最小修复成功！"

@@ -1,6 +1,6 @@
 ---
 name: pend
-description: View latest reply from AI provider (gemini/codex/opencode/droid/claude).
+description: View latest reply from AI provider (gemini/codex/opencode/droid/claude/codebuddy).
 metadata:
   short-description: View latest AI provider reply
 ---
@@ -17,6 +17,7 @@ The first argument must be the provider name:
 - `opencode` - View OpenCode reply
 - `droid` - View Droid reply
 - `claude` - View Claude reply
+- `codebuddy` - View CodeBuddy reply
 
 Optional: Add a number N to show the latest N conversations.
 

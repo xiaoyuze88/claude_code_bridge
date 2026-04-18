@@ -3,7 +3,7 @@
 # Claude Code Bridge (ccb) v5.2.6
 
 **Multi-Model Collaboration via Split-Pane Terminal**
-**Claude · Codex · Gemini · OpenCode · Droid**
+**Claude · Codex · Gemini · OpenCode · Droid · CodeBuddy**
 **Lightweight async messaging — full CLI power, every interaction visible**
 
 <p>
@@ -181,11 +181,11 @@ See [CHANGELOG.md](CHANGELOG.md) for full details.
 
 | Old Commands | New Unified Command |
 |--------------|---------------------|
-| `cask`, `gask`, `oask`, `dask`, `lask` | `ask <provider> <message>` |
-| `cping`, `gping`, `oping`, `dping`, `lping` | `ccb-ping <provider>` |
-| `cpend`, `gpend`, `opend`, `dpend`, `lpend` | `pend <provider> [N]` |
+| `cask`, `gask`, `oask`, `dask`, `lask`, `bask` | `ask <provider> <message>` |
+| `cping`, `gping`, `oping`, `dping`, `lping`, `bping` | `ccb-ping <provider>` |
+| `cpend`, `gpend`, `opend`, `dpend`, `lpend`, `bpend` | `pend <provider> [N]` |
 
-**Supported providers:** `gemini`, `codex`, `opencode`, `droid`, `claude`
+**Supported providers:** `gemini`, `codex`, `opencode`, `droid`, `claude`, `codebuddy`
 
 **🪟 Windows WezTerm + PowerShell Support:**
 - Full native Windows support with WezTerm terminal
@@ -395,13 +395,18 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1 install
 
 ### Run
 ```bash
-ccb                    # Start providers from ccb.config (default: all four)
+ccb                    # Start providers from ccb.config (default: all providers)
 ccb codex gemini       # Start both
-ccb codex gemini opencode claude  # Start all four (spaces)
-ccb codex,gemini,opencode,claude  # Start all four (commas)
+ccb codex gemini opencode claude codebuddy  # Start all (spaces)
+ccb codex,gemini,opencode,claude,codebuddy  # Start all (commas)
 ccb -r codex gemini     # Resume last session for Codex + Gemini
-ccb -a codex gemini opencode  # Auto-approval mode with multiple providers
-ccb -a -r codex gemini opencode claude  # Auto + resume for all providers
+ccb -a codex gemini codebuddy  # Auto-approval mode with multiple providers
+ccb -a -r codex gemini codebuddy  # Auto + resume for all providers
+
+# CodeBuddy-specific
+ccb -a codebuddy       # Launch CodeBuddy as anchor provider (current pane)
+ccb -r codebuddy        # Resume existing CodeBuddy session
+ccb codebuddy           # Launch CodeBuddy in current pane
 
 tmux tip: CCB's tmux status/pane theming is enabled only while CCB is running.
 tmux tip: press `Ctrl+b` then `Space` to cycle tmux layouts. You can press it repeatedly to keep switching layouts.
@@ -581,7 +586,7 @@ Once started, collaborate naturally. Claude will detect when to delegate tasks.
 
 ### Unified Commands
 - **`ask <provider> <message>`** - Unified request (background by default)
-  - Supports: `gemini`, `codex`, `opencode`, `droid`, `claude`
+  - Supports: `gemini`, `codex`, `opencode`, `droid`, `claude`, `codebuddy`
   - Defaults to background; managed Codex sessions prefer foreground to avoid cleanup
   - Override with `--foreground` / `--background` or `CCB_ASK_FOREGROUND=1` / `CCB_ASK_BACKGROUND=1`
   - Foreground uses sync send and disables completion hook unless `CCB_COMPLETION_HOOK_ENABLED` is set
@@ -610,6 +615,47 @@ Once started, collaborate naturally. Claude will detect when to delegate tasks.
 - Supports `CCB_CALLER` targeting (`claude`/`codex`/`droid`)
 - Compatible with both tmux and WezTerm backends
  - Foreground ask suppresses the hook unless `CCB_COMPLETION_HOOK_ENABLED` is set
+
+---
+
+### CodeBuddy CLI Provider
+
+CodeBuddy CLI is supported as a CCB provider, enabling multi-AI collaboration with CodeBuddy in split-pane terminals.
+
+**Launching CodeBuddy:**
+
+```bash
+ccb -a codebuddy       # Launch CodeBuddy as anchor provider (current pane)
+ccb -r codebuddy       # Resume existing CodeBuddy session
+ccb codebuddy           # Launch CodeBuddy in current pane
+ccb codex codebuddy     # Launch CodeBuddy split with Codex
+ccb codex gemini codebuddy  # Multi-provider split
+```
+
+**Messaging:**
+
+```bash
+ask codebuddy "your prompt here"       # Async (returns immediately)
+ask codebuddy "your prompt" --foreground # Foreground (wait for completion)
+ccb-ping codebuddy                       # Check connectivity
+pend codebuddy                           # Fetch pending reply
+```
+
+**Known Limitation: Response Capture**
+
+`ask codebuddy` and `pend codebuddy` have limited response capture reliability. This is because:
+
+1. CCB uses `tmux pipe-pane` to capture pane output to a log file
+2. CCB protocol markers (`CCB_REQ_ID`, `CCB_DONE`) are rendered inside CodeBuddy's TUI as ANSI-colored text
+3. The ANSI stripping in `CodebuddyLogReader._strip_ansi()` removes all ANSI sequences, including the CCB markers
+
+**Workaround:** View CodeBuddy responses directly via `tmux capture-pane`:
+
+```bash
+tmux capture-pane -t <pane_id> -p > /tmp/ccb-capture.txt
+```
+
+The CodeBuddy pane remains fully functional — you can see all interactions in the terminal. The limitation only affects programmatic reply extraction via `pend codebuddy`.
 
 ---
 

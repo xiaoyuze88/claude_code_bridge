@@ -26,10 +26,11 @@ GEMINI_ROOT="${ARTIFACT_ROOT}/gemini_tmp"
 CLAUDE_ROOT="${ARTIFACT_ROOT}/claude_projects"
 OPENCODE_ROOT="${ARTIFACT_ROOT}/opencode_storage"
 DROID_ROOT="${ARTIFACT_ROOT}/droid_sessions"
+CODEBUDDY_ROOT="${ARTIFACT_ROOT}/codebuddy_sessions"
 RUNTIME_ROOT="${ARTIFACT_ROOT}/runtime"
 RUN_DIR_BASE="${ARTIFACT_ROOT}/run"
 
-mkdir -p "${STUB_BIN}" "${CODEX_ROOT}" "${GEMINI_ROOT}" "${CLAUDE_ROOT}" "${OPENCODE_ROOT}" "${DROID_ROOT}" "${RUNTIME_ROOT}" "${RUN_DIR_BASE}" "${TEST_DIR1}" "${TEST_DIR2}"
+mkdir -p "${STUB_BIN}" "${CODEX_ROOT}" "${GEMINI_ROOT}" "${CLAUDE_ROOT}" "${OPENCODE_ROOT}" "${DROID_ROOT}" "${CODEBUDDY_ROOT}" "${RUNTIME_ROOT}" "${RUN_DIR_BASE}" "${TEST_DIR1}" "${TEST_DIR2}"
 
 cat >"${STUB_BIN}/codex" <<EOF
 #!/usr/bin/env bash
@@ -51,13 +52,18 @@ cat >"${STUB_BIN}/droid" <<EOF
 #!/usr/bin/env bash
 exec "${PYTHON}" "${STUB_PROVIDER}" --provider droid "\$@"
 EOF
-chmod +x "${STUB_BIN}/codex" "${STUB_BIN}/gemini" "${STUB_BIN}/claude" "${STUB_BIN}/opencode" "${STUB_BIN}/droid"
+cat >"${STUB_BIN}/codebuddy" <<EOF
+#!/usr/bin/env bash
+exec "${PYTHON}" "${STUB_PROVIDER}" --provider codebuddy "\$@"
+EOF
+chmod +x "${STUB_BIN}/codex" "${STUB_BIN}/gemini" "${STUB_BIN}/claude" "${STUB_BIN}/opencode" "${STUB_BIN}/droid" "${STUB_BIN}/codebuddy"
 
 export PATH="${STUB_BIN}:${PATH}"
 export GEMINI_ROOT
 export CLAUDE_PROJECTS_ROOT="${CLAUDE_ROOT}"
 export OPENCODE_STORAGE_ROOT="${OPENCODE_ROOT}"
 export DROID_SESSIONS_ROOT="${DROID_ROOT}"
+export CODEBUDDY_SESSIONS_ROOT="${CODEBUDDY_ROOT}"
 export CODEX_SESSION_ROOT="${CODEX_ROOT}"
 export CCB_GASKD=1
 export CCB_GASKD_AUTOSTART=1
@@ -69,12 +75,15 @@ export CCB_CASKD=1
 export CCB_CASKD_AUTOSTART=1
 export CCB_DASKD=1
 export CCB_DASKD_AUTOSTART=1
+export CCB_BASKD=1
+export CCB_BASKD_AUTOSTART=1
 export CCB_SYNC_TIMEOUT=20
 export CCB_SESSION_FILE=
 unset CODEX_SESSION_ID CODEX_RUNTIME_DIR CODEX_INPUT_FIFO CODEX_OUTPUT_FIFO CODEX_TMUX_SESSION CODEX_WEZTERM_PANE
 unset GEMINI_SESSION_ID GEMINI_RUNTIME_DIR GEMINI_TMUX_SESSION GEMINI_WEZTERM_PANE
 unset OPENCODE_SESSION_ID OPENCODE_RUNTIME_DIR OPENCODE_TMUX_SESSION OPENCODE_WEZTERM_PANE
 unset DROID_SESSION_ID DROID_RUNTIME_DIR DROID_TMUX_SESSION DROID_WEZTERM_PANE
+unset CODEBUDDY_SESSION_ID CODEBUDDY_RUNTIME_DIR CODEBUDDY_TMUX_SESSION CODEBUDDY_WEZTERM_PANE CODEBUDDY_TERMINAL
 
 FAIL=0
 SESSIONS=()
@@ -322,6 +331,35 @@ path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding=
 PY
 }
 
+write_codebuddy_session() {
+  "${PYTHON}" - "$1" "$2" "$3" "$4" "$5" "$6" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+proj = Path(sys.argv[1])
+pane_id = sys.argv[2]
+runtime_dir = sys.argv[3]
+session_path = sys.argv[4]
+session_id = sys.argv[5]
+project_id = sys.argv[6]
+
+data = {
+    "session_id": session_id,
+    "terminal": "tmux",
+    "pane_id": pane_id,
+    "runtime_dir": runtime_dir,
+    "work_dir": str(proj),
+    "codebuddy_session_path": session_path,
+    "codebuddy_session_id": session_id,
+    "active": True,
+    "ccb_project_id": project_id,
+}
+path = proj / ".ccb" / ".codebuddy-session"
+path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+PY
+}
+
 write_codex_session() {
   "${PYTHON}" - "$1" "$2" "$3" "$4" "$5" "$6" "$7" <<'PY'
 import json
@@ -366,6 +404,7 @@ cleanup() {
     CCB_RUN_DIR="${run_dir}" "${PYTHON}" "${ROOT}/bin/oaskd" --shutdown >/dev/null 2>&1 || true
     CCB_RUN_DIR="${run_dir}" "${PYTHON}" "${ROOT}/bin/caskd" --shutdown >/dev/null 2>&1 || true
     CCB_RUN_DIR="${run_dir}" "${PYTHON}" "${ROOT}/bin/daskd" --shutdown >/dev/null 2>&1 || true
+    CCB_RUN_DIR="${run_dir}" "${PYTHON}" "${ROOT}/bin/baskd" --shutdown >/dev/null 2>&1 || true
   done
 }
 trap cleanup EXIT
@@ -453,8 +492,17 @@ start_tmux_provider "stub-droid-${RUN_ID}-mix" "${PROJ_MIX}" droid DROID_PANE_MI
   DROID_SESSIONS_ROOT="${DROID_ROOT}" DROID_SESSION_ID="${DROID_SESSION_ID_MIX}" DROID_STUB_DELAY="0.25"
 write_droid_session "${PROJ_MIX}" "${DROID_PANE_MIX}" "${DROID_RUNTIME_MIX}" "${DROID_SESSION_MIX}" "${DROID_SESSION_ID_MIX}" "${PID_MIX}"
 
+CODEBUDDY_SLUG_MIX="$(droid_slug "${PROJ_MIX}")"
+CODEBUDDY_SESSION_ID_MIX="stub-codebuddy-${RUN_ID}-mix"
+CODEBUDDY_SESSION_MIX="${CODEBUDDY_ROOT}/${CODEBUDDY_SLUG_MIX}/${CODEBUDDY_SESSION_ID_MIX}.jsonl"
+CODEBUDDY_RUNTIME_MIX="${RUNTIME_ROOT}/mix-codebuddy"
+mkdir -p "${CODEBUDDY_RUNTIME_MIX}" "$(dirname "${CODEBUDDY_SESSION_MIX}")"
+start_tmux_provider "stub-codebuddy-${RUN_ID}-mix" "${PROJ_MIX}" codebuddy CODEBUDDY_PANE_MIX \
+  CODEBUDDY_SESSIONS_ROOT="${CODEBUDDY_ROOT}" CODEBUDDY_SESSION_ID="${CODEBUDDY_SESSION_ID_MIX}" CODEBUDDY_STUB_DELAY="0.25"
+write_codebuddy_session "${PROJ_MIX}" "${CODEBUDDY_PANE_MIX}" "${CODEBUDDY_RUNTIME_MIX}" "${CODEBUDDY_SESSION_MIX}" "${CODEBUDDY_SESSION_ID_MIX}" "${PID_MIX}"
+
 log "Test: ping commands"
-for ping in gping lping oping cping dping; do
+for ping in gping lping oping cping dping bping; do
   if (cd "${PROJ_MIX}" && CCB_RUN_DIR="${RUN_DIR_MIX}" "${PYTHON}" "${ROOT}/bin/${ping}" >/tmp/ccb_${ping}_${RUN_ID}.out 2>/tmp/ccb_${ping}_${RUN_ID}.err); then
     ok "${ping}"
   else
@@ -498,6 +546,13 @@ else
   fail "cask reply"
 fi
 
+ASK_OUT="$(cd "${PROJ_MIX}" && CCB_RUN_DIR="${RUN_DIR_MIX}" "${PYTHON}" "${ROOT}/bin/bask" --sync "hi codebuddy" 2>/tmp/ccb_bask_${RUN_ID}.err)" || fail "bask rc"
+if [ -n "${ASK_OUT}" ]; then
+  ok "bask reply"
+else
+  fail "bask reply"
+fi
+
 log "Test: pend commands"
 PEND_OUT="$(cd "${PROJ_MIX}" && CCB_RUN_DIR="${RUN_DIR_MIX}" "${PYTHON}" "${ROOT}/bin/gpend" 2>/tmp/ccb_gpend_${RUN_ID}.err)" || fail "gpend rc"
 if echo "${PEND_OUT}" | grep -q "stub reply"; then
@@ -532,6 +587,13 @@ if echo "${PEND_OUT}" | grep -q "stub reply"; then
   ok "cpend output"
 else
   fail "cpend output"
+fi
+
+PEND_OUT="$(cd "${PROJ_MIX}" && CCB_RUN_DIR="${RUN_DIR_MIX}" "${PYTHON}" "${ROOT}/bin/bpend" 2>/tmp/ccb_bpend_${RUN_ID}.err)" || fail "bpend rc"
+if echo "${PEND_OUT}" | grep -q "stub reply"; then
+  ok "bpend output"
+else
+  fail "bpend output"
 fi
 
 log "Test: large payload via lask"

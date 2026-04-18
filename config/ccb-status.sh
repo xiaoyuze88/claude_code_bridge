@@ -39,6 +39,7 @@ check_session() {
         gemini)  session_file="$PWD/.ccb/.gemini-session" ;;
         opencode) session_file="$PWD/.ccb/.opencode-session" ;;
         droid)   session_file="$PWD/.ccb/.droid-session" ;;
+        codebuddy) session_file="$PWD/.ccb/.codebuddy-session" ;;
     esac
 
     # Backwards compatibility: legacy config dir or root-level session file.
@@ -119,8 +120,9 @@ main() {
             local gemini_s=$(format_ai_status "gask" "G" "$C_BLUE")
             local opencode_s=$(format_ai_status "oask" "O" "$C_PURPLE")
             local droid_s=$(format_ai_status "dask" "D" "$C_YELLOW")
+            local codebuddy_s=$(format_ai_status "bask" "B" "$C_TEAL")
 
-            out=" ${claude_s}${codex_s}${gemini_s}${opencode_s}${droid_s} "
+            out=" ${claude_s}${codex_s}${gemini_s}${opencode_s}${droid_s}${codebuddy_s} "
             ;;
 
         daemons)
@@ -138,6 +140,9 @@ main() {
             fi
             if [[ $(check_daemon "dask") == "on" ]]; then
                 output+="${C_YELLOW}D${C_RESET}"
+            fi
+            if [[ $(check_daemon "bask") == "on" ]]; then
+                output+="${C_TEAL}B${C_RESET}"
             fi
 
             if [[ -n "$output" ]]; then
@@ -168,6 +173,11 @@ main() {
             fi
             if [[ $(check_daemon "dask") == "on" ]]; then
                 icons+=" ${C_YELLOW}●${C_RESET}"
+            else
+                icons+=" ${C_DIM}○${C_RESET}"
+            fi
+            if [[ $(check_daemon "bask") == "on" ]]; then
+                icons+=" ${C_TEAL}●${C_RESET}"
             else
                 icons+=" ${C_DIM}○${C_RESET}"
             fi
@@ -210,6 +220,13 @@ main() {
                 output+=" ${C_DIM}○${C_RESET}"
             fi
 
+            # B - CodeBuddy (bask daemon)
+            if [[ $(check_daemon "bask") == "on" ]]; then
+                output+=" ${C_TEAL}●${C_RESET}"
+            else
+                output+=" ${C_DIM}○${C_RESET}"
+            fi
+
             out="${output}"
             ;;
 
@@ -228,6 +245,7 @@ main() {
                     gemini)       echo "${C_BLUE}[$ai_name]${C_RESET}" ;;
                     opencode)     echo "${C_PURPLE}[$ai_name]${C_RESET}" ;;
                     droid)        echo "${C_YELLOW}[$ai_name]${C_RESET}" ;;
+                    codebuddy)    echo "${C_TEAL}[$ai_name]${C_RESET}" ;;
                     cmd)          echo "${C_TEAL}[$ai_name]${C_RESET}" ;;
                     *)            echo "[$ai_name]" ;;
                 esac

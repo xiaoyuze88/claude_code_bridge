@@ -86,11 +86,11 @@
 
 | Old Commands | New Unified Command |
 |--------------|---------------------|
-| `cask`, `gask`, `oask`, `dask`, `lask` | `ask <provider> <message>` |
-| `cping`, `gping`, `oping`, `dping`, `lping` | `ccb-ping <provider>` (skill: `/cping`) |
-| `cpend`, `gpend`, `opend`, `dpend`, `lpend` | `pend <provider> [N]` |
+| `cask`, `gask`, `oask`, `dask`, `lask`, `bask` | `ask <provider> <message>` |
+| `cping`, `gping`, `oping`, `dping`, `lping`, `bping` | `ccb-ping <provider>` (skill: `/cping`) |
+| `cpend`, `gpend`, `opend`, `dpend`, `lpend`, `bpend` | `pend <provider> [N]` |
 
-**Supported providers:** `gemini`, `codex`, `opencode`, `droid`, `claude`
+**Supported providers:** `gemini`, `codex`, `opencode`, `droid`, `claude`, `codebuddy`
 
 ### 🪟 Windows WezTerm + PowerShell Support
 

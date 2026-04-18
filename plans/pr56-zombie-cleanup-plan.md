@@ -42,7 +42,7 @@ def find_zombie_sessions():
     僵尸判定: parent_pid 对应的进程已不存在
     """
     zombies = []
-    pattern = re.compile(r"^(codex|gemini|opencode|claude|droid)-(\d+)-")
+    pattern = re.compile(r"^(codex|gemini|opencode|claude|droid|codebuddy)-(\d+)-")
 
     # 获取所有 tmux sessions
     result = subprocess.run(
@@ -67,7 +67,7 @@ def find_zombie_sessions():
 
 ### 实现细节
 
-1. **支持所有 5 个 providers**: codex, gemini, opencode, claude, droid
+1. **支持所有 6 个 providers**: codex, gemini, opencode, claude, droid, codebuddy
 2. **智能检测**: 默认只清理 parent PID 已死的 sessions
 3. **强制模式**: `-f` 跳过 PID 检测，清理所有匹配的 sessions
 4. **Dry-run**: `--dry-run` 只显示将被清理的 sessions

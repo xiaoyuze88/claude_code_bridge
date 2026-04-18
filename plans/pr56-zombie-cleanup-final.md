@@ -67,7 +67,7 @@ def _kill_global_zombies(yes: bool = False) -> int:
 ```python
 def _find_all_zombie_sessions() -> list[dict]:
     """查找所有僵尸 tmux sessions"""
-    pattern = re.compile(r"^(codex|gemini|opencode|claude|droid)-(\d+)-")
+    pattern = re.compile(r"^(codex|gemini|opencode|claude|droid|codebuddy)-(\d+)-")
     zombies = []
 
     try:
@@ -117,7 +117,7 @@ def _is_pid_alive(pid: int) -> bool:
 ```python
 kill_parser = subparsers.add_parser("kill", help="Terminate sessions")
 kill_parser.add_argument("providers", nargs="*", default=[],
-    help="Backends to terminate (codex/gemini/opencode/claude/droid)")
+    help="Backends to terminate (codex/gemini/opencode/claude/droid/codebuddy)")
 kill_parser.add_argument("-f", "--force", action="store_true",
     help="Clean up all zombie sessions globally")
 kill_parser.add_argument("-y", "--yes", action="store_true",

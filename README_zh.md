@@ -158,11 +158,11 @@
 
 | 旧命令 | 新统一命令 |
 |--------|-----------|
-| `cask`, `gask`, `oask`, `dask`, `lask` | `ask <provider> <message>` |
-| `cping`, `gping`, `oping`, `dping`, `lping` | `ccb-ping <provider>` |
-| `cpend`, `gpend`, `opend`, `dpend`, `lpend` | `pend <provider> [N]` |
+| `cask`, `gask`, `oask`, `dask`, `lask`, `bask` | `ask <provider> <message>` |
+| `cping`, `gping`, `oping`, `dping`, `lping`, `bping` | `ccb-ping <provider>` |
+| `cpend`, `gpend`, `opend`, `dpend`, `lpend`, `bpend` | `pend <provider> [N]` |
 
-**支持的 provider:** `gemini`, `codex`, `opencode`, `droid`, `claude`
+**支持的 provider:** `gemini`, `codex`, `opencode`, `droid`, `claude`, `codebuddy`
 
 **🪟 Windows WezTerm + PowerShell 支持：**
 - 完整的 Windows 原生支持（WezTerm 终端）
@@ -582,13 +582,13 @@ echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zprofile
 ## 🛠️ 统一命令系统
 
 ### 旧命令（已废弃）
-- `cask/gask/oask/dask/lask` - 各 provider 独立的 ask 命令
-- `cping/gping/oping/dping/lping` - 各 provider 独立的 ping 命令  
-- `cpend/gpend/opend/dpend/lpend` - 各 provider 独立的 pend 命令
+- `cask/gask/oask/dask/lask/bask` - 各 provider 独立的 ask 命令
+- `cping/gping/oping/dping/lping/bping` - 各 provider 独立的 ping 命令
+- `cpend/gpend/opend/dpend/lpend/bpend` - 各 provider 独立的 pend 命令
 
 ### 新统一命令
 - **`ask <provider> <message>`** - 统一请求命令（默认后台）
-  - 支持 provider: `gemini`, `codex`, `opencode`, `droid`, `claude`
+  - 支持 provider: `gemini`, `codex`, `opencode`, `droid`, `claude`, `codebuddy`
   - 默认后台；在 Codex 托管环境优先前台执行以避免后台被清理
   - 可用 `--foreground` / `--background` 或 `CCB_ASK_FOREGROUND=1` / `CCB_ASK_BACKGROUND=1` 覆盖
   - 前台执行使用同步发送，默认关闭 completion hook（除非设置 `CCB_COMPLETION_HOOK_ENABLED`）

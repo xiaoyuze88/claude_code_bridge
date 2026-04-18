@@ -64,3 +64,35 @@ def test_oask_daemon_disabled_env(tmp_path: Path) -> None:
     assert proc.returncode == 1
     assert "CCB_OASKD=0" in proc.stderr
 
+
+def test_bask_daemon_disabled_env(tmp_path: Path) -> None:
+    cfg = tmp_path / ".ccb"
+    cfg.mkdir(parents=True, exist_ok=True)
+    (cfg / ".codebuddy-session").write_text("{}", encoding="utf-8")
+    env = dict(os.environ)
+    env["CCB_BASKD"] = "0"
+    env["CCB_BASKD_AUTOSTART"] = "0"
+    proc = _run("bask", ["hello"], cwd=tmp_path, env=env)
+    assert proc.returncode == 1
+    assert "CCB_BASKD=0" in proc.stderr
+
+
+def test_hask_daemon_disabled_env(tmp_path: Path) -> None:
+    (tmp_path / ".copilot-session").write_text("{}", encoding="utf-8")
+    env = dict(os.environ)
+    env["CCB_HASKD"] = "0"
+    env["CCB_HASKD_AUTOSTART"] = "0"
+    proc = _run("hask", ["hello"], cwd=tmp_path, env=env)
+    assert proc.returncode == 1
+    assert "CCB_HASKD=0" in proc.stderr
+
+
+def test_qask_daemon_disabled_env(tmp_path: Path) -> None:
+    (tmp_path / ".qwen-session").write_text("{}", encoding="utf-8")
+    env = dict(os.environ)
+    env["CCB_QASKD"] = "0"
+    env["CCB_QASKD_AUTOSTART"] = "0"
+    proc = _run("qask", ["hello"], cwd=tmp_path, env=env)
+    assert proc.returncode == 1
+    assert "CCB_QASKD=0" in proc.stderr
+

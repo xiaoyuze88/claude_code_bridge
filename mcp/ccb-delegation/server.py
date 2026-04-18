@@ -33,6 +33,7 @@ PROVIDERS = {
     "gemini": {"ask": "gask", "pend": "gpend", "ping": "gping"},
     "claude": {"ask": "lask", "pend": "lpend", "ping": "lping"},
     "opencode": {"ask": "oask", "pend": "opend", "ping": "oping"},
+    "codebuddy": {"ask": "bask", "pend": "bpend", "ping": "bping"},
 }
 
 ALIAS_TOOLS = [
@@ -40,14 +41,17 @@ ALIAS_TOOLS = [
     ("gask", "gemini", "ask"),
     ("lask", "claude", "ask"),
     ("oask", "opencode", "ask"),
+    ("bask", "codebuddy", "ask"),
     ("cpend", "codex", "pend"),
     ("gpend", "gemini", "pend"),
     ("lpend", "claude", "pend"),
     ("opend", "opencode", "pend"),
+    ("bpend", "codebuddy", "pend"),
     ("cping", "codex", "ping"),
     ("gping", "gemini", "ping"),
     ("lping", "claude", "ping"),
     ("oping", "opencode", "ping"),
+    ("bping", "codebuddy", "ping"),
 ]
 ALIAS_MAP = {name: (provider, kind) for name, provider, kind in ALIAS_TOOLS}
 
@@ -105,7 +109,7 @@ def _ping_schema() -> dict[str, Any]:
 
 
 TOOL_DEFS = []
-for provider in ("codex", "gemini", "claude", "opencode"):
+for provider in ("codex", "gemini", "claude", "opencode", "codebuddy"):
     TOOL_DEFS.append(
         {
             "name": f"ccb_ask_{provider}",
