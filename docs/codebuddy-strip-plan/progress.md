@@ -19,9 +19,10 @@
 
 **Phase B 完成状态: B1 ✅, B2 ✅, B3 ✅**
 
-**下一步:**
-- C0.1: 确认进入 Phase C 的前置条件（需用户确认）
-- 或继续等待真实 live session 验证（Section 5 of smoke script）
+**下一步（前置条件未满足，不能进入 C0）:**
+- 在有活跃 CodeBuddy tmux 会话的环境下跑 `bash test/e2e/codebuddy_smoke.sh`
+- Section 5（ccb-ping + ask+pend round-trip）需要全绿，重复 ≥ 3 次
+- 全绿后记录结果到 progress.md，才能进入 C0
 ---
 
 ## 2026-04-18 · Session 3 · B2 E2E smoke 脚本跑通
